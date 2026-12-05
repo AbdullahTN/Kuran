@@ -11,9 +11,16 @@
       "bundleIdentifier": "com.nurkuran.app",
       "supportsTablet": true,
       "infoPlist": {
+        "CFBundleDevelopmentRegion": "tr",
+        "CFBundleLocalizations": [
+          "tr"
+        ],
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "Konumunuza göre Diyanet uyumlu namaz vakitleri ve Kıble açısını hesaplamak için konum izni kullanılır."
       }
+    },
+    "locales": {
+      "tr": "./locales/tr.json"
     },
     "android": {
       "package": "com.nurkuran.app",
