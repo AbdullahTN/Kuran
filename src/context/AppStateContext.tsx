@@ -9,6 +9,15 @@ import {
   setSimulatedTrialOffsetDays,
   type TrialStatus,
 } from '@/services/trialService';
+import {
+  FALLBACK_PLANS,
+  fetchStorePlans,
+  initPurchases,
+  type PurchaseResult,
+  purchaseStorePlan,
+  restoreStorePurchases,
+  type StorePlanItem,
+} from '@/services/purchaseService';
 import { syncDailyVerseWidgetTimeline } from '@/services/widgetSync';
 import { type CityLocation, TURKEY_CITIES } from '@/services/prayerService';
 import type { WidgetVisualStyle } from '@/widgets/DailyVerseWidget';
@@ -135,6 +144,10 @@ interface AppStateContextValue {
   setCity: (city: CityLocation) => void;
   setDailyNotification: (enabled: boolean, hour?: number, minute?: number) => void;
   markSurahDownloaded: (reciterId: string, surahId: number) => void;
+  storePlans: StorePlanItem[];
+  isLoadingPlans: boolean;
+  refreshStorePlans: () => Promise<void>;
+  purchasePlan: (plan: StorePlanItem) => Promise<PurchaseResult>;
   activatePro: (plan: Exclude<ProPlan, null>) => Promise<void>;
   restorePurchases: () => Promise<boolean>;
   simulateTrialState: (mode: 'day1' | 'day13' | 'expired' | 'pro') => Promise<void>;
@@ -148,6 +161,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [trial, setTrial] = useState<TrialStatus>(() =>
     computeTrialStatus(new Date().toISOString(), false, null)
   );
+  const [storePlans, setStorePlans] = useState<StorePlanItem[]>(FALLBACK_PLANS);
+  const [isLoadingPlans, setIsLoadingPlans] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -174,6 +189,23 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         setSettings(merged);
         setTrial(loadedTrial);
         syncDailyVerseWidgetTimeline(loadedTrial, merged.widgetStyle);
+
+        // Initialize real Apple StoreKit 2 / RevenueCat SDK when configured
+        const liveEnt = await initPurchases((liveIsPro, livePlan) => {
+          saveProEntitlement(liveIsPro, livePlan).catch(() => {});
+          setTrial((prev) => {
+            const next = computeTrialStatus(prev.trialStartIso, liveIsPro, livePlan);
+            syncDailyVerseWidgetTimeline(next, merged.widgetStyle);
+            return next;
+          });
+        });
+
+        if (liveEnt) {
+          setIsLoadingPlans(true);
+          const plans = await fetchStorePlans();
+          setStorePlans(plans);
+          setIsLoadingPlans(false);
+        }
       } finally {
         setReady(true);
       }
@@ -453,6 +485,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     [persist]
   );
 
+  const refreshStorePlans = useCallback(async () => {
+    setIsLoadingPlans(true);
+    try {
+      const plans = await fetchStorePlans();
+      setStorePlans(plans);
+    } finally {
+      setIsLoadingPlans(false);
+    }
+  }, []);
+
   const activatePro = useCallback(
     async (plan: Exclude<ProPlan, null>) => {
       await saveProEntitlement(true, plan);
@@ -463,12 +505,34 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     [trial.trialStartIso, settings.widgetStyle]
   );
 
+  const purchasePlan = useCallback(
+    async (plan: StorePlanItem): Promise<PurchaseResult> => {
+      const result = await purchaseStorePlan(plan);
+      if (result.status === 'success' && result.isPro) {
+        await activatePro(result.plan ?? plan.id);
+      } else if (result.status === 'not_configured' && __DEV__) {
+        await activatePro(plan.id);
+        return { status: 'success', isPro: true, plan: plan.id };
+      }
+      return result;
+    },
+    [activatePro]
+  );
+
   const restorePurchases = useCallback(async () => {
+    const storeRes = await restoreStorePurchases();
+    if (storeRes.usedLiveStore) {
+      await saveProEntitlement(storeRes.restored, storeRes.plan);
+      const next = computeTrialStatus(trial.trialStartIso, storeRes.restored, storeRes.plan);
+      setTrial(next);
+      syncDailyVerseWidgetTimeline(next, settings.widgetStyle);
+      return storeRes.restored;
+    }
     const loaded = await loadTrialAndEntitlement();
     setTrial(loaded);
     syncDailyVerseWidgetTimeline(loaded, settings.widgetStyle);
     return loaded.isPro;
-  }, [settings.widgetStyle]);
+  }, [trial.trialStartIso, settings.widgetStyle]);
 
   const simulateTrialState = useCallback(
     async (mode: 'day1' | 'day13' | 'expired' | 'pro') => {
@@ -520,6 +584,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       setCity,
       setDailyNotification,
       markSurahDownloaded,
+      storePlans,
+      isLoadingPlans,
+      refreshStorePlans,
+      purchasePlan,
       activatePro,
       restorePurchases,
       simulateTrialState,
@@ -552,6 +620,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       setCity,
       setDailyNotification,
       markSurahDownloaded,
+      storePlans,
+      isLoadingPlans,
+      refreshStorePlans,
+      purchasePlan,
       activatePro,
       restorePurchases,
       simulateTrialState,

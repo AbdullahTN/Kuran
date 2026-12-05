@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Linking,
   Pressable,
@@ -39,62 +40,66 @@ const PRO_BENEFITS = [
   },
 ];
 
-const PLANS: Array<{
-  id: Exclude<ProPlan, null>;
-  title: string;
-  price: string;
-  sub: string;
-  badge?: string;
-}> = [
-  {
-    id: 'yearly',
-    title: 'Yıllık Nur Pro',
-    price: '₺399,99 / yıl',
-    sub: 'Aylık sadece ₺33,33 • %44 tasarruf',
-    badge: 'EN POPÜLER',
-  },
-  {
-    id: 'monthly',
-    title: 'Aylık Nur Pro',
-    price: '₺59,99 / ay',
-    sub: 'İstediğin zaman App Store’dan iptal et',
-  },
-  {
-    id: 'lifetime',
-    title: 'Ömür Boyu Erişim',
-    price: '₺799,99 tek seferlik',
-    sub: 'Bir kez al, tüm güncellemelerle sonsuza dek kullan',
-  },
-];
-
 export default function PaywallScreen() {
   const router = useRouter();
-  const { palette, trial, activatePro, restorePurchases } = useAppState();
-  const [selectedPlan, setSelectedPlan] = useState<Exclude<ProPlan, null>>('yearly');
-  const [loading, setLoading] = useState(false);
+  const {
+    palette,
+    trial,
+    storePlans,
+    isLoadingPlans,
+    refreshStorePlans,
+    purchasePlan,
+    restorePurchases,
+  } = useAppState();
+  const [selectedPlanId, setSelectedPlanId] = useState<Exclude<ProPlan, null>>('yearly');
+  const [purchasing, setPurchasing] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+
+  useEffect(() => {
+    refreshStorePlans().catch(() => {});
+  }, [refreshStorePlans]);
+
+  const selectedPlan =
+    storePlans.find((p) => p.id === selectedPlanId) ?? storePlans[0];
 
   const handlePurchase = async () => {
-    setLoading(true);
+    if (!selectedPlan || purchasing) return;
+    setPurchasing(true);
     try {
-      await activatePro(selectedPlan);
-      Alert.alert(
-        'Nur Pro Aktif!',
-        'Apple Widget’larınız, tüm hafızlar ve çevrimdışı indirme kilidi açıldı. Bereketli okumalar dileriz.',
-        [{ text: 'Tamam', onPress: () => router.back() }]
-      );
+      const result = await purchasePlan(selectedPlan);
+      if (result.status === 'cancelled') {
+        return;
+      }
+      if (result.status === 'success' && result.isPro) {
+        Alert.alert(
+          'Nur Pro Aktif!',
+          'Apple Widget’larınız, tüm hafızlar ve çevrimdışı indirme kilidi açıldı. Bereketli okumalar dileriz.',
+          [{ text: 'Tamam', onPress: () => router.back() }]
+        );
+        return;
+      }
+      if (result.status === 'not_configured' || result.status === 'error') {
+        Alert.alert('Satın Alma Tamamlanamadı', result.message);
+      }
     } finally {
-      setLoading(false);
+      setPurchasing(false);
     }
   };
 
   const handleRestore = async () => {
-    const restored = await restorePurchases();
-    Alert.alert(
-      restored ? 'Satın Alım Geri Yüklendi' : 'Aktif Abonelik Bulunamadı',
-      restored
-        ? 'Nur Pro üyeliğiniz başarıyla etkinleştirildi.'
-        : 'Bu Apple Kimliği ile kayıtlı aktif bir Nur Pro paketi bulunamadı.'
-    );
+    if (restoring) return;
+    setRestoring(true);
+    try {
+      const restored = await restorePurchases();
+      Alert.alert(
+        restored ? 'Satın Alım Geri Yüklendi' : 'Aktif Abonelik Bulunamadı',
+        restored
+          ? 'Nur Pro üyeliğiniz başarıyla etkinleştirildi.'
+          : 'Bu Apple Kimliği ile kayıtlı aktif bir Nur Pro paketi bulunamadı.'
+      );
+    } finally {
+      setRestoring(false);
+    }
   };
 
   return (
@@ -151,14 +156,23 @@ export default function PaywallScreen() {
           ))}
         </View>
 
-        {/* Plans */}
+        {/* Plans (Live localized Apple StoreKit prices) */}
         <View style={styles.plansBox}>
-          {PLANS.map((plan) => {
-            const active = selectedPlan === plan.id;
+          {isLoadingPlans ? (
+            <View style={styles.loadingRow}>
+              <ActivityIndicator size="small" color={palette.primary} />
+              <Text style={[styles.loadingText, { color: palette.textSecondary }]}>
+                App Store fiyatları yükleniyor...
+              </Text>
+            </View>
+          ) : null}
+
+          {storePlans.map((plan) => {
+            const active = selectedPlanId === plan.id;
             return (
               <Pressable
                 key={plan.id}
-                onPress={() => setSelectedPlan(plan.id)}
+                onPress={() => setSelectedPlanId(plan.id)}
                 style={[
                   styles.planCard,
                   {
@@ -182,7 +196,9 @@ export default function PaywallScreen() {
                       {plan.sub}
                     </Text>
                   </View>
-                  <Text style={[styles.planPrice, { color: palette.primary }]}>{plan.price}</Text>
+                  <Text style={[styles.planPrice, { color: palette.primary }]}>
+                    {plan.priceDisplay}
+                  </Text>
                 </View>
               </Pressable>
             );
@@ -192,18 +208,25 @@ export default function PaywallScreen() {
         {/* CTA */}
         <Pressable
           onPress={handlePurchase}
-          disabled={loading}
-          style={[styles.ctaBtn, { backgroundColor: palette.primary }]}
+          disabled={purchasing}
+          style={[
+            styles.ctaBtn,
+            { backgroundColor: palette.primary, opacity: purchasing ? 0.7 : 1 },
+          ]}
         >
-          <Text style={[styles.ctaText, { color: palette.onPrimary }]}>
-            {trial.isPro ? 'Planı Güncelle' : 'Nur Pro’yu Başlat'}
-          </Text>
+          {purchasing ? (
+            <ActivityIndicator color={palette.onPrimary} />
+          ) : (
+            <Text style={[styles.ctaText, { color: palette.onPrimary }]}>
+              {trial.isPro ? 'Planı Güncelle' : 'Nur Pro’yu Başlat'}
+            </Text>
+          )}
         </Pressable>
 
         {/* Restore + Legal Links (Required by Apple App Review Guideline 3.1.2) */}
-        <Pressable onPress={handleRestore} style={styles.restoreBtn}>
+        <Pressable onPress={handleRestore} disabled={restoring} style={styles.restoreBtn}>
           <Text style={[styles.restoreText, { color: palette.textSecondary }]}>
-            Satın Alımları Geri Yükle
+            {restoring ? 'Kontrol ediliyor...' : 'Satın Alımları Geri Yükle'}
           </Text>
         </Pressable>
 
@@ -213,14 +236,17 @@ export default function PaywallScreen() {
           </Pressable>
           <Text style={{ color: palette.textMuted }}>•</Text>
           <Pressable onPress={() => Linking.openURL(LEGAL_URLS.termsOfUse)} hitSlop={8}>
-            <Text style={[styles.legalLink, { color: palette.primary }]}>Kullanım Koşulları (EULA)</Text>
+            <Text style={[styles.legalLink, { color: palette.primary }]}>
+              Kullanım Koşulları (EULA)
+            </Text>
           </Pressable>
         </View>
 
         <Text style={[styles.legal, { color: palette.textMuted }]}>
-          Kur’an-ı Kerim okuma, Diyanet meali, namaz vakitleri, kıble ve zikirmatik her zaman ücretsiz
-          ve reklamsızdır. Ödeme Apple Kimliği hesabınızdan tahsil edilir; abonelikler dönem bitiminden
-          en az 24 saat önce iOS Ayarlar → Abonelikler üzerinden iptal edilmedikçe otomatik yenilenir.
+          Kur’an-ı Kerim okuma, Diyanet meali, namaz vakitleri, kıble ve zikirmatik her zaman
+          ücretsiz ve reklamsızdır. Ödeme Apple Kimliği hesabınızdan tahsil edilir; abonelikler
+          dönem bitiminden en az 24 saat önce iOS Ayarlar → Abonelikler üzerinden iptal edilmedikçe
+          otomatik yenilenir.
         </Text>
       </ScrollView>
     </SafeAreaView>
@@ -276,6 +302,14 @@ const styles = StyleSheet.create({
   benefitTitle: { fontSize: 14, fontWeight: '700' },
   benefitDesc: { fontSize: 12, lineHeight: 17, marginTop: 2 },
   plansBox: { gap: 10 },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  loadingText: { fontSize: 12, fontWeight: '600' },
   planCard: {
     borderRadius: 18,
     padding: 15,
