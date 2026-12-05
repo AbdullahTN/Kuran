@@ -1,0 +1,295 @@
+import React, { useState } from 'react';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { useAppState } from '@/context/AppStateContext';
+import type { ProPlan } from '@/services/trialService';
+
+const PRO_BENEFITS = [
+  {
+    icon: 'grid-outline',
+    title: 'Sınırsız Apple Araç Takımları (WidgetKit)',
+    desc: '14 günlük deneme sonrasında Ana Ekran, Kilit Ekranı ve StandBy’da Günün Ayeti kesintisiz devam eder.',
+  },
+  {
+    icon: 'cloud-download-outline',
+    title: 'Çevrimdışı (Offline) Sure İndirme',
+    desc: 'Tüm sureleri cihaza indirip uçakta, yolculukta ve internetsiz ortamlarda dinleyin.',
+  },
+  {
+    icon: 'headset-outline',
+    title: 'Tüm Seçkin Hafızlar (6+ Kari)',
+    desc: 'Mahir el-Muaykili, El-Husari, El-Minşavi ve daha fazla seçkin tilavet kilidi açılır.',
+  },
+  {
+    icon: 'color-palette-outline',
+    title: 'Özel Widget & Paylaşım Kartı Temaları',
+    desc: 'Zümrüt, Mushaf Krem ve Gece Altın tasarımlarıyla widget’ınızı kişiselleştirin.',
+  },
+];
+
+const PLANS: Array<{
+  id: Exclude<ProPlan, null>;
+  title: string;
+  price: string;
+  sub: string;
+  badge?: string;
+}> = [
+  {
+    id: 'yearly',
+    title: 'Yıllık Nur Pro',
+    price: '₺399,99 / yıl',
+    sub: 'Aylık sadece ₺33,33 • %44 tasarruf',
+    badge: 'EN POPÜLER',
+  },
+  {
+    id: 'monthly',
+    title: 'Aylık Nur Pro',
+    price: '₺59,99 / ay',
+    sub: 'İstediğin zaman App Store’dan iptal et',
+  },
+  {
+    id: 'lifetime',
+    title: 'Ömür Boyu Erişim',
+    price: '₺799,99 tek seferlik',
+    sub: 'Bir kez al, tüm güncellemelerle sonsuza dek kullan',
+  },
+];
+
+export default function PaywallScreen() {
+  const router = useRouter();
+  const { palette, trial, activatePro, restorePurchases } = useAppState();
+  const [selectedPlan, setSelectedPlan] = useState<Exclude<ProPlan, null>>('yearly');
+  const [loading, setLoading] = useState(false);
+
+  const handlePurchase = async () => {
+    setLoading(true);
+    try {
+      await activatePro(selectedPlan);
+      Alert.alert(
+        'Nur Pro Aktif!',
+        'Apple Widget’larınız, tüm hafızlar ve çevrimdışı indirme kilidi açıldı. Bereketli okumalar dileriz.',
+        [{ text: 'Tamam', onPress: () => router.back() }]
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    const restored = await restorePurchases();
+    Alert.alert(
+      restored ? 'Satın Alım Geri Yüklendi' : 'Aktif Abonelik Bulunamadı',
+      restored
+        ? 'Nur Pro üyeliğiniz başarıyla etkinleştirildi.'
+        : 'Bu Apple Kimliği ile kayıtlı aktif bir Nur Pro paketi bulunamadı.'
+    );
+  };
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: palette.bg }]} edges={['top', 'bottom']}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* Close row */}
+        <View style={styles.topRow}>
+          <View style={[styles.badgePill, { backgroundColor: palette.goldSoft }]}>
+            <Ionicons name="shield-checkmark" size={14} color={palette.primary} />
+            <Text style={[styles.badgeText, { color: palette.primary }]}>%100 REKLAMSIZ</Text>
+          </View>
+          <Pressable onPress={() => router.back()} hitSlop={10}>
+            <Ionicons name="close-circle" size={28} color={palette.textMuted} />
+          </Pressable>
+        </View>
+
+        {/* Hero */}
+        <LinearGradient colors={palette.heroGradient} style={styles.hero}>
+          <Ionicons name="diamond" size={32} color="#E4BE6B" />
+          <Text style={styles.heroTitle}>Nur Kur’an Pro</Text>
+          <Text style={styles.heroSub}>
+            {trial.isPro
+              ? 'Nur Pro üyeliğiniz aktif. Desteğiniz için teşekkür ederiz.'
+              : trial.isTrialActive
+                ? `14 günlük ücretsiz Apple Widget denemenizde ${trial.daysRemaining} gün kaldı. Kesintisiz devam etmek için Pro’ya geçin.`
+                : '14 günlük ücretsiz Apple Widget denemeniz sona erdi. Ana ekran ve kilit ekranında Günün Ayeti’ni yeniden açın.'}
+          </Text>
+        </LinearGradient>
+
+        {/* Benefits */}
+        <View style={styles.benefitsBox}>
+          {PRO_BENEFITS.map((item) => (
+            <View
+              key={item.title}
+              style={[
+                styles.benefitRow,
+                { backgroundColor: palette.surface, borderColor: palette.border },
+              ]}
+            >
+              <View style={[styles.benefitIcon, { backgroundColor: palette.goldSoft }]}>
+                <Ionicons
+                  name={item.icon as keyof typeof Ionicons.glyphMap}
+                  size={20}
+                  color={palette.primary}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.benefitTitle, { color: palette.text }]}>{item.title}</Text>
+                <Text style={[styles.benefitDesc, { color: palette.textSecondary }]}>
+                  {item.desc}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {/* Plans */}
+        <View style={styles.plansBox}>
+          {PLANS.map((plan) => {
+            const active = selectedPlan === plan.id;
+            return (
+              <Pressable
+                key={plan.id}
+                onPress={() => setSelectedPlan(plan.id)}
+                style={[
+                  styles.planCard,
+                  {
+                    backgroundColor: active ? palette.goldSoft : palette.surface,
+                    borderColor: active ? palette.gold : palette.border,
+                    borderWidth: active ? 2 : 1,
+                  },
+                ]}
+              >
+                <View style={styles.planTop}>
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Text style={[styles.planTitle, { color: palette.text }]}>{plan.title}</Text>
+                      {plan.badge ? (
+                        <View style={[styles.popBadge, { backgroundColor: palette.primary }]}>
+                          <Text style={styles.popBadgeText}>{plan.badge}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    <Text style={[styles.planSub, { color: palette.textSecondary }]}>
+                      {plan.sub}
+                    </Text>
+                  </View>
+                  <Text style={[styles.planPrice, { color: palette.primary }]}>{plan.price}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* CTA */}
+        <Pressable
+          onPress={handlePurchase}
+          disabled={loading}
+          style={[styles.ctaBtn, { backgroundColor: palette.primary }]}
+        >
+          <Text style={[styles.ctaText, { color: palette.onPrimary }]}>
+            {trial.isPro ? 'Planı Güncelle' : 'Nur Pro’yu Başlat'}
+          </Text>
+        </Pressable>
+
+        {/* Restore + Free Pledge */}
+        <Pressable onPress={handleRestore} style={styles.restoreBtn}>
+          <Text style={[styles.restoreText, { color: palette.textSecondary }]}>
+            Satın Alımları Geri Yükle
+          </Text>
+        </Pressable>
+
+        <Text style={[styles.legal, { color: palette.textMuted }]}>
+          Kur’an-ı Kerim okuma, Diyanet meali, namaz vakitleri, kıble ve zikirmatik her zaman ücretsiz
+          ve reklamsızdır. Ödeme Apple Kimliği hesabınızdan tahsil edilir; abonelikler dönem bitiminden
+          en az 24 saat önce iOS Ayarlar → Abonelikler üzerinden iptal edilmedikçe otomatik yenilenir.
+        </Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  scroll: { padding: 20, paddingBottom: 40, gap: 16 },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  badgePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 99,
+  },
+  badgeText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.7 },
+  hero: {
+    borderRadius: 24,
+    padding: 22,
+    alignItems: 'center',
+    gap: 8,
+  },
+  heroTitle: { color: '#FAF6EE', fontSize: 26, fontWeight: '800' },
+  heroSub: {
+    color: '#D2E3DC',
+    fontSize: 13.5,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  benefitsBox: { gap: 10 },
+  benefitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 13,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  benefitIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  benefitTitle: { fontSize: 14, fontWeight: '700' },
+  benefitDesc: { fontSize: 12, lineHeight: 17, marginTop: 2 },
+  plansBox: { gap: 10 },
+  planCard: {
+    borderRadius: 18,
+    padding: 15,
+  },
+  planTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  planTitle: { fontSize: 15, fontWeight: '800' },
+  planSub: { fontSize: 12, marginTop: 3 },
+  planPrice: { fontSize: 15, fontWeight: '800' },
+  popBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 99,
+  },
+  popBadgeText: { color: '#E4BE6B', fontSize: 9.5, fontWeight: '800' },
+  ctaBtn: {
+    paddingVertical: 16,
+    borderRadius: 16,
+    alignItems: 'center',
+  },
+  ctaText: { fontSize: 16, fontWeight: '800' },
+  restoreBtn: { alignItems: 'center', paddingVertical: 4 },
+  restoreText: { fontSize: 13, fontWeight: '700', textDecorationLine: 'underline' },
+  legal: { fontSize: 11, lineHeight: 16, textAlign: 'center' },
+});
