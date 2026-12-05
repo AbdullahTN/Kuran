@@ -163,48 +163,50 @@ export default function WidgetStudioScreen() {
         </Text>
       </View>
 
-      {/* Live 14-day Trial Simulator for testing */}
-      <View
-        style={[
-          styles.guideCard,
-          { backgroundColor: palette.surfaceSoft, borderColor: palette.border },
-        ]}
-      >
-        <Text style={[styles.kicker, { color: palette.gold }]}>CANLI TEST SİMÜLATÖRÜ</Text>
-        <Text style={[styles.statusSub, { color: palette.textSecondary }]}>
-          14 günlük ücretsiz deneme ve 15. gün kilit davranışını anında test edin:
-        </Text>
-        <View style={styles.simRow}>
-          <Pressable
-            onPress={() => simulateTrialState('day1')}
-            style={[styles.simBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
-          >
-            <Text style={{ color: palette.text, fontSize: 11.5, fontWeight: '700' }}>1. Gün</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => simulateTrialState('day13')}
-            style={[styles.simBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
-          >
-            <Text style={{ color: palette.text, fontSize: 11.5, fontWeight: '700' }}>Son Gün</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => simulateTrialState('expired')}
-            style={[styles.simBtn, { backgroundColor: palette.surface, borderColor: palette.danger }]}
-          >
-            <Text style={{ color: palette.danger, fontSize: 11.5, fontWeight: '700' }}>
-              15. Gün (Kilit)
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => simulateTrialState('pro')}
-            style={[styles.simBtn, { backgroundColor: palette.primary, borderColor: palette.primary }]}
-          >
-            <Text style={{ color: palette.onPrimary, fontSize: 11.5, fontWeight: '700' }}>
-              Pro Aktif
-            </Text>
-          </Pressable>
+      {/* Live 14-day Trial Simulator (dev builds only — hidden in App Store release) */}
+      {__DEV__ ? (
+        <View
+          style={[
+            styles.guideCard,
+            { backgroundColor: palette.surfaceSoft, borderColor: palette.border },
+          ]}
+        >
+          <Text style={[styles.kicker, { color: palette.gold }]}>CANLI TEST SİMÜLATÖRÜ</Text>
+          <Text style={[styles.statusSub, { color: palette.textSecondary }]}>
+            14 günlük ücretsiz deneme ve 15. gün kilit davranışını anında test edin:
+          </Text>
+          <View style={styles.simRow}>
+            <Pressable
+              onPress={() => simulateTrialState('day1')}
+              style={[styles.simBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+            >
+              <Text style={{ color: palette.text, fontSize: 11.5, fontWeight: '700' }}>1. Gün</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => simulateTrialState('day13')}
+              style={[styles.simBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+            >
+              <Text style={{ color: palette.text, fontSize: 11.5, fontWeight: '700' }}>Son Gün</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => simulateTrialState('expired')}
+              style={[styles.simBtn, { backgroundColor: palette.surface, borderColor: palette.danger }]}
+            >
+              <Text style={{ color: palette.danger, fontSize: 11.5, fontWeight: '700' }}>
+                15. Gün (Kilit)
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => simulateTrialState('pro')}
+              style={[styles.simBtn, { backgroundColor: palette.primary, borderColor: palette.primary }]}
+            >
+              <Text style={{ color: palette.onPrimary, fontSize: 11.5, fontWeight: '700' }}>
+                Pro Aktif
+              </Text>
+            </Pressable>
+          </View>
         </View>
-      </View>
+      ) : null}
     </ScrollView>
   );
 }

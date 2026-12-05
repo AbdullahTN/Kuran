@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nur Kur’an — Kur’an Okuma, Sesli Tilavet ve Günün Ayeti Widget</title>
+  <style>
+    :root {
+      --bg: #FAF6EE;
+      --surface: #FFFFFF;
+      --emerald: #0E4D3B;
+      --emerald-dark: #083226;
+      --gold: #C59A42;
+      --text: #1A2420;
+      --muted: #52635C;
+      --border: #E6DCC7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .hero {
+      background: linear-gradient(145deg, #0A382B, #10533F, #186B52);
+      color: #FAF6EE;
+      padding: 64px 20px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      color: #E4BE6B;
+      border: 1px solid rgba(228,190,107,0.4);
+      padding: 5px 14px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 38px; font-weight: 800; margin-bottom: 12px; }
+    .hero p { max-width: 620px; margin: 0 auto; color: #D4E4DD; font-size: 17px; }
+    .container { max-width: 860px; margin: 0 auto; padding: 40px 20px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .card h3 { color: var(--emerald); margin-bottom: 6px; font-size: 17px; }
+    .card p { color: var(--muted); font-size: 14px; }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 36px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+    a { color: var(--emerald); font-weight: 700; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    footer { text-align: center; padding: 24px 20px 44px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="badge">REKLAMSIZ • İOS &amp; APPLE WIDGETKIT</div>
+    <h1>Nur Kur’an</h1>
+    <p>114 Sure çevrimdışı Kur’an-ı Kerim, Diyanet Türkçe meali, ayet ayet sesli tilavet, Ana Ekran &amp; Kilit Ekranı Günün Ayeti araç takımları, Diyanet namaz vakitleri, Kıble pusulası ve Haptic zikirmatik.</p>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <div class="card">
+        <h3>Apple Araç Takımları</h3>
+        <p>Ana Ekran, Kilit Ekranı ve StandBy modunda her gün yenilenen Günün Ayeti. İlk 14 gün kartsız ücretsiz deneme.</p>
+      </div>
+      <div class="card">
+        <h3>Kur’an &amp; Sesli Tilavet</h3>
+        <p>Arapça Uthmani metin, Diyanet meali, renkli tecvid, kelime kelime inceleme, ezber (hıfz) döngüsü ve seçkin hafızlar.</p>
+      </div>
+      <div class="card">
+        <h3>İbadet &amp; Günlük Huzur</h3>
+        <p>Diyanet uyumlu namaz vakitleri, titreşimli Kıble pusulası, Haptic zikirmatik, 99 Esmaül Hüsna, Ruh Haline Göre Ayet &amp; Ortak Hatim.</p>
+      </div>
+    </div>
+
+    <div class="links">
+      <a href="./privacy.html">Gizlilik Politikası</a>
+      <a href="./terms.html">Kullanım Koşulları (EULA)</a>
+      <a href="./support.html">Destek &amp; İletişim</a>
+    </div>
+  </main>
+
+  <footer>© 2026 Nur Kur’an. Tüm hakları saklıdır.</footer>
+</body>
+</html>

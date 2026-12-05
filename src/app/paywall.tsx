@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Alert,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useAppState } from '@/context/AppStateContext';
+import { LEGAL_URLS } from '@/constants/legal';
 import type { ProPlan } from '@/services/trialService';
 
 const PRO_BENEFITS = [
@@ -198,12 +200,22 @@ export default function PaywallScreen() {
           </Text>
         </Pressable>
 
-        {/* Restore + Free Pledge */}
+        {/* Restore + Legal Links (Required by Apple App Review Guideline 3.1.2) */}
         <Pressable onPress={handleRestore} style={styles.restoreBtn}>
           <Text style={[styles.restoreText, { color: palette.textSecondary }]}>
             Satın Alımları Geri Yükle
           </Text>
         </Pressable>
+
+        <View style={styles.legalLinksRow}>
+          <Pressable onPress={() => Linking.openURL(LEGAL_URLS.privacyPolicy)} hitSlop={8}>
+            <Text style={[styles.legalLink, { color: palette.primary }]}>Gizlilik Politikası</Text>
+          </Pressable>
+          <Text style={{ color: palette.textMuted }}>•</Text>
+          <Pressable onPress={() => Linking.openURL(LEGAL_URLS.termsOfUse)} hitSlop={8}>
+            <Text style={[styles.legalLink, { color: palette.primary }]}>Kullanım Koşulları (EULA)</Text>
+          </Pressable>
+        </View>
 
         <Text style={[styles.legal, { color: palette.textMuted }]}>
           Kur’an-ı Kerim okuma, Diyanet meali, namaz vakitleri, kıble ve zikirmatik her zaman ücretsiz
@@ -291,5 +303,12 @@ const styles = StyleSheet.create({
   ctaText: { fontSize: 16, fontWeight: '800' },
   restoreBtn: { alignItems: 'center', paddingVertical: 4 },
   restoreText: { fontSize: 13, fontWeight: '700', textDecorationLine: 'underline' },
+  legalLinksRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  legalLink: { fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
   legal: { fontSize: 11, lineHeight: 16, textAlign: 'center' },
 });

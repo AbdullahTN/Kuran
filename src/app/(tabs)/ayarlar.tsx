@@ -1,10 +1,11 @@
 import React from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useAppState } from '@/context/AppStateContext';
+import { LEGAL_URLS } from '@/constants/legal';
 import { RECITERS } from '@/data/reciters';
 import {
   cancelDailyNotifications,
@@ -230,37 +231,73 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* 14-day Trial Simulator */}
-        <View style={[styles.sectionCard, { backgroundColor: palette.surfaceSoft, borderColor: palette.border }]}>
-          <Text style={[styles.kicker, { color: palette.gold }]}>GELİŞTİRİCİ TEST PANELİ</Text>
-          <Text style={[styles.rowSub, { color: palette.textSecondary }]}>
-            14 günlük ücretsiz widget akışını anında test edin:
-          </Text>
-          <View style={styles.chipRow}>
+        {/* Legal & Support Links */}
+        <View style={[styles.sectionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <Text style={[styles.cardTitle, { color: palette.text }]}>Yasal &amp; Destek</Text>
+          <View style={{ gap: 10 }}>
             <Pressable
-              onPress={() => simulateTrialState('day1')}
-              style={[styles.chip, { backgroundColor: palette.surface, borderColor: palette.border }]}
+              onPress={() => Linking.openURL(LEGAL_URLS.privacyPolicy)}
+              style={styles.rowBetween}
             >
-              <Text style={{ color: palette.text, fontSize: 11.5, fontWeight: '700' }}>1. Gün</Text>
+              <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>
+                Gizlilik Politikası
+              </Text>
+              <Ionicons name="open-outline" size={17} color={palette.textMuted} />
             </Pressable>
             <Pressable
-              onPress={() => simulateTrialState('expired')}
-              style={[styles.chip, { backgroundColor: palette.surface, borderColor: palette.danger }]}
+              onPress={() => Linking.openURL(LEGAL_URLS.termsOfUse)}
+              style={styles.rowBetween}
             >
-              <Text style={{ color: palette.danger, fontSize: 11.5, fontWeight: '700' }}>
-                15. Gün (Kilit)
+              <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>
+                Kullanım Koşulları (EULA)
               </Text>
+              <Ionicons name="open-outline" size={17} color={palette.textMuted} />
             </Pressable>
             <Pressable
-              onPress={() => simulateTrialState('pro')}
-              style={[styles.chip, { backgroundColor: palette.primary, borderColor: palette.primary }]}
+              onPress={() => Linking.openURL(LEGAL_URLS.support)}
+              style={styles.rowBetween}
             >
-              <Text style={{ color: palette.onPrimary, fontSize: 11.5, fontWeight: '700' }}>
-                Pro Aktif
+              <Text style={{ color: palette.text, fontSize: 14, fontWeight: '600' }}>
+                Destek &amp; İletişim
               </Text>
+              <Ionicons name="open-outline" size={17} color={palette.textMuted} />
             </Pressable>
           </View>
         </View>
+
+        {/* 14-day Trial Simulator (dev builds only — hidden in App Store release) */}
+        {__DEV__ ? (
+          <View style={[styles.sectionCard, { backgroundColor: palette.surfaceSoft, borderColor: palette.border }]}>
+            <Text style={[styles.kicker, { color: palette.gold }]}>GELİŞTİRİCİ TEST PANELİ</Text>
+            <Text style={[styles.rowSub, { color: palette.textSecondary }]}>
+              14 günlük ücretsiz widget akışını anında test edin:
+            </Text>
+            <View style={styles.chipRow}>
+              <Pressable
+                onPress={() => simulateTrialState('day1')}
+                style={[styles.chip, { backgroundColor: palette.surface, borderColor: palette.border }]}
+              >
+                <Text style={{ color: palette.text, fontSize: 11.5, fontWeight: '700' }}>1. Gün</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => simulateTrialState('expired')}
+                style={[styles.chip, { backgroundColor: palette.surface, borderColor: palette.danger }]}
+              >
+                <Text style={{ color: palette.danger, fontSize: 11.5, fontWeight: '700' }}>
+                  15. Gün (Kilit)
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => simulateTrialState('pro')}
+                style={[styles.chip, { backgroundColor: palette.primary, borderColor: palette.primary }]}
+              >
+                <Text style={{ color: palette.onPrimary, fontSize: 11.5, fontWeight: '700' }}>
+                  Pro Aktif
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
 
         <Text style={[styles.footerNote, { color: palette.textMuted }]}>
           Nur Kur’an v1.0.0 • Sıfır Reklam • Gizlilik Öncelikli İbadet Deneyimi
