@@ -22,6 +22,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Select latest Xcode
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Selecting Xcode: $LATEST_XCODE"
+          sudo xcode-select -s "$LATEST_XCODE"
+          xcodebuild -version
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -31,22 +38,34 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Configure app.json for Free Apple ID sideloading (optional)
+      - name: Configure iOS for Free Apple ID sideloading (exclude WidgetKit native pods)
         if: ${{ inputs.include_widgets != true }}
         run: |
           node -e "
             const fs = require('fs');
-            const cfg = JSON.parse(fs.readFileSync('app.json', 'utf8'));
-            cfg.expo.plugins = (cfg.expo.plugins || []).filter((p) => {
+            const appCfg = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            appCfg.expo.plugins = (appCfg.expo.plugins || []).filter((p) => {
               const name = Array.isArray(p) ? p[0] : p;
               return name !== 'expo-widgets';
             });
-            fs.writeFileSync('app.json', JSON.stringify(cfg, null, 2));
-            console.log('Prepared app.json without expo-widgets for Free Apple ID compatibility.');
+            fs.writeFileSync('app.json', JSON.stringify(appCfg, null, 2));
+
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            pkg.expo = pkg.expo || {};
+            pkg.expo.autolinking = pkg.expo.autolinking || {};
+            pkg.expo.autolinking.ios = pkg.expo.autolinking.ios || {};
+            pkg.expo.autolinking.ios.exclude = ['expo-widgets', '@expo/ui'];
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
+            console.log('Excluded expo-widgets and @expo/ui from iOS native autolinking.');
           "
 
       - name: Run Expo Prebuild (iOS)
         run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Configure Xcode Node binary
+        run: |
+          echo "export NODE_BINARY=$(which node)" > ios/.xcode.env.local
+          cat ios/.xcode.env.local
 
       - name: Install CocoaPods
         working-directory: ios
@@ -55,6 +74,7 @@ jobs:
       - name: Build unsigned Release .app
         working-directory: ios
         run: |
+          set -o pipefail
           WORKSPACE=$(ls -d *.xcworkspace | head -n 1)
           SCHEME="${WORKSPACE%.xcworkspace}"
           echo "Detected workspace: $WORKSPACE | scheme: $SCHEME"
@@ -69,7 +89,19 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="" \
-            build
+            build 2>&1 | tee ../xcodebuild.log || {
+              echo "=== XCODEBUILD ERRORS ==="
+              grep -E "error:|BUILD FAILED|fatal error" ../xcodebuild.log | tail -n 60 || true
+              exit 1
+            }
+
+      - name: Upload xcodebuild log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          retention-days: 7
 
       - name: Package .ipa
         run: |
