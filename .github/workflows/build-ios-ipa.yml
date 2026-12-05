@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       include_widgets:
-        description: 'Include Apple WidgetKit extension (requires App Groups / paid cert; keep false for Free Apple ID)'
+        description: 'Include Apple WidgetKit extension (DailyVerseWidget)'
         required: false
-        default: false
+        default: true
         type: boolean
   push:
     branches:
@@ -38,8 +38,8 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Configure iOS for Free Apple ID sideloading (exclude WidgetKit native pods)
-        if: ${{ inputs.include_widgets != true }}
+      - name: Optionally exclude WidgetKit native pods (only when include_widgets=false)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.include_widgets == false }}
         run: |
           node -e "
             const fs = require('fs');
@@ -71,7 +71,7 @@ jobs:
         working-directory: ios
         run: pod install
 
-      - name: Build unsigned Release .app
+      - name: Build unsigned Release .app (with WidgetKit extension)
         working-directory: ios
         run: |
           set -o pipefail
@@ -111,6 +111,8 @@ jobs:
             exit 1
           fi
           echo "Packaging $APP_PATH"
+          echo "Embedded PlugIns (Widgets):"
+          ls -la "$APP_PATH/PlugIns" || echo "No PlugIns directory"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
           zip -r -q NurKuran-unsigned.ipa Payload
