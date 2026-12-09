@@ -215,7 +215,39 @@ export default function HomeScreen() {
           <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
         </Pressable>
 
-        {/* Quick Feature Grid */}
+        {/* Quick Feature Grid — Signature Hıfz, Tefekkür, Widget & Reading */}
+        <View style={styles.gridRow}>
+          <Pressable
+            onPress={() => router.push('/(tabs)/hifz')}
+            style={[
+              styles.quickCard,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <Ionicons name="school-outline" size={20} color={palette.primary} />
+            <Text style={[styles.quickTitle, { color: palette.text }]}>Hıfz Koçu</Text>
+            <Text style={[styles.quickSub, { color: palette.textSecondary }]} numberOfLines={1}>
+              {Object.keys(settings.hifzProgress).length > 0
+                ? `${Object.keys(settings.hifzProgress).length} ayet çalışıldı`
+                : 'Kelime gizleme & test'}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/(tabs)/gunluk')}
+            style={[
+              styles.quickCard,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <Ionicons name="journal-outline" size={20} color={palette.gold} />
+            <Text style={[styles.quickTitle, { color: palette.text }]}>Tefekkür Günlüğü</Text>
+            <Text style={[styles.quickSub, { color: palette.textSecondary }]} numberOfLines={1}>
+              {settings.journalEntries.length} not • {Object.keys(settings.ayahHighlights).length} işaret
+            </Text>
+          </Pressable>
+        </View>
+
         <View style={styles.gridRow}>
           <Pressable
             onPress={() =>
@@ -249,37 +281,7 @@ export default function HomeScreen() {
             <Ionicons name="grid-outline" size={20} color={palette.gold} />
             <Text style={[styles.quickTitle, { color: palette.text }]}>Apple Widget</Text>
             <Text style={[styles.quickSub, { color: palette.textSecondary }]} numberOfLines={1}>
-              Ana & Kilit Ekranı
-            </Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.gridRow}>
-          <Pressable
-            onPress={() => router.push('/hatim')}
-            style={[
-              styles.quickCard,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
-            <Ionicons name="people-outline" size={20} color={palette.primary} />
-            <Text style={[styles.quickTitle, { color: palette.text }]}>Ortak Hatim</Text>
-            <Text style={[styles.quickSub, { color: palette.textSecondary }]} numberOfLines={1}>
-              {settings.completedJuz.length}/30 Cüz • Grup Kur
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push('/esma')}
-            style={[
-              styles.quickCard,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
-            <Ionicons name="sparkles-outline" size={20} color={palette.gold} />
-            <Text style={[styles.quickTitle, { color: palette.text }]}>Esmaül Hüsna</Text>
-            <Text style={[styles.quickSub, { color: palette.textSecondary }]} numberOfLines={1}>
-              99 İsim ve Anlamı
+              Ana &amp; Kilit Ekranı
             </Text>
           </Pressable>
         </View>

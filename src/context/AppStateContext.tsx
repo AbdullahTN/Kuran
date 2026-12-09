@@ -21,12 +21,42 @@ import {
 import { syncDailyVerseWidgetTimeline } from '@/services/widgetSync';
 import { type CityLocation, TURKEY_CITIES } from '@/services/prayerService';
 import type { WidgetVisualStyle } from '@/widgets/DailyVerseWidget';
+import type { HighlightColor, JournalMoodId } from '@/data/hifzDecks';
 
 export interface BookmarkItem {
   surahId: number;
   ayahNumber: number;
   note: string;
   createdAt: string;
+}
+
+export interface HifzProgressItem {
+  surahId: number;
+  ayahNumber: number;
+  /** 0 = yeni, 1..4 = öğreniliyor, 5 = ezberlendi */
+  masteryLevel: number;
+  intervalDays: number;
+  nextReviewIso: string;
+  attempts: number;
+  perfectCount: number;
+  lastPracticedIso: string;
+}
+
+export interface JournalEntry {
+  id: string;
+  dateKey: string;
+  createdAt: string;
+  moodId: JournalMoodId;
+  title: string;
+  body: string;
+  linkedSurahId?: number;
+  linkedAyahNumber?: number;
+}
+
+export interface DailyActivityPoint {
+  reads: number;
+  hifzDrills: number;
+  reflections: number;
 }
 
 export interface ZikirPreset {
@@ -71,6 +101,10 @@ interface PersistedSettings {
   notificationHour: number;
   notificationMinute: number;
   downloadedSurahs: Record<string, number[]>;
+  ayahHighlights: Record<string, HighlightColor>;
+  hifzProgress: Record<string, HifzProgressItem>;
+  journalEntries: JournalEntry[];
+  dailyActivityLog: Record<string, DailyActivityPoint>;
 }
 
 const DEFAULT_ZIKIRS: ZikirPreset[] = [
@@ -112,6 +146,10 @@ const DEFAULT_SETTINGS: PersistedSettings = {
   notificationHour: 8,
   notificationMinute: 30,
   downloadedSurahs: {},
+  ayahHighlights: {},
+  hifzProgress: {},
+  journalEntries: [],
+  dailyActivityLog: {},
 };
 
 const STORAGE_KEY = 'nur_kuran_app_state_v1';
@@ -144,6 +182,16 @@ interface AppStateContextValue {
   setCity: (city: CityLocation) => void;
   setDailyNotification: (enabled: boolean, hour?: number, minute?: number) => void;
   markSurahDownloaded: (reciterId: string, surahId: number) => void;
+  setAyahHighlight: (surahId: number, ayahNumber: number, color: HighlightColor | null) => void;
+  getAyahHighlight: (surahId: number, ayahNumber: number) => HighlightColor | null;
+  recordHifzAttempt: (
+    surahId: number,
+    ayahNumber: number,
+    grade: 'hard' | 'good' | 'perfect'
+  ) => void;
+  addHifzTarget: (surahId: number, ayahNumber: number) => void;
+  addJournalEntry: (entry: Omit<JournalEntry, 'id' | 'dateKey' | 'createdAt'>) => JournalEntry;
+  deleteJournalEntry: (id: string) => void;
   storePlans: StorePlanItem[];
   isLoadingPlans: boolean;
   refreshStorePlans: () => Promise<void>;
@@ -180,6 +228,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             ...parsed,
             zikirPresets: parsed.zikirPresets?.length ? parsed.zikirPresets : DEFAULT_ZIKIRS,
             city: parsed.city ?? TURKEY_CITIES[0],
+            ayahHighlights: parsed.ayahHighlights ?? {},
+            hifzProgress: parsed.hifzProgress ?? {},
+            journalEntries: parsed.journalEntries ?? [],
+            dailyActivityLog: parsed.dailyActivityLog ?? {},
           };
           const todayKey = getTodayKey();
           if (merged.lastReadDateKey !== todayKey) {
@@ -263,12 +315,17 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const todayKey = getTodayKey();
       persist((p) => {
         const isNewDay = p.lastReadDateKey !== todayKey;
+        const prevAct = p.dailyActivityLog[todayKey] ?? { reads: 0, hifzDrills: 0, reflections: 0 };
         return {
           ...p,
           lastRead: { surahId, ayahNumber },
           lastReadDateKey: todayKey,
           dailyReadAyahs: isNewDay ? 1 : p.dailyReadAyahs + 1,
           readingStreakDays: isNewDay ? p.readingStreakDays + 1 : Math.max(1, p.readingStreakDays),
+          dailyActivityLog: {
+            ...p.dailyActivityLog,
+            [todayKey]: { ...prevAct, reads: prevAct.reads + 1 },
+          },
         };
       });
     },
@@ -485,6 +542,149 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     [persist]
   );
 
+  const setAyahHighlight = useCallback(
+    (surahId: number, ayahNumber: number, color: HighlightColor | null) => {
+      const key = `${surahId}:${ayahNumber}`;
+      persist((p) => {
+        const next = { ...p.ayahHighlights };
+        if (color === null) {
+          delete next[key];
+        } else {
+          next[key] = color;
+        }
+        return { ...p, ayahHighlights: next };
+      });
+    },
+    [persist]
+  );
+
+  const getAyahHighlight = useCallback(
+    (surahId: number, ayahNumber: number): HighlightColor | null => {
+      return settings.ayahHighlights[`${surahId}:${ayahNumber}`] ?? null;
+    },
+    [settings.ayahHighlights]
+  );
+
+  const addHifzTarget = useCallback(
+    (surahId: number, ayahNumber: number) => {
+      const key = `${surahId}:${ayahNumber}`;
+      persist((p) => {
+        if (p.hifzProgress[key]) return p;
+        const nowIso = new Date().toISOString();
+        return {
+          ...p,
+          hifzProgress: {
+            ...p.hifzProgress,
+            [key]: {
+              surahId,
+              ayahNumber,
+              masteryLevel: 0,
+              intervalDays: 0,
+              nextReviewIso: nowIso,
+              attempts: 0,
+              perfectCount: 0,
+              lastPracticedIso: nowIso,
+            },
+          },
+        };
+      });
+    },
+    [persist]
+  );
+
+  const recordHifzAttempt = useCallback(
+    (surahId: number, ayahNumber: number, grade: 'hard' | 'good' | 'perfect') => {
+      const key = `${surahId}:${ayahNumber}`;
+      const todayKey = getTodayKey();
+      const now = new Date();
+      persist((p) => {
+        const existing = p.hifzProgress[key] ?? {
+          surahId,
+          ayahNumber,
+          masteryLevel: 0,
+          intervalDays: 0,
+          nextReviewIso: now.toISOString(),
+          attempts: 0,
+          perfectCount: 0,
+          lastPracticedIso: now.toISOString(),
+        };
+
+        let nextMastery = existing.masteryLevel;
+        let nextInterval = 1;
+        if (grade === 'hard') {
+          nextMastery = Math.max(0, existing.masteryLevel - 1);
+          nextInterval = 1;
+        } else if (grade === 'good') {
+          nextMastery = Math.min(5, existing.masteryLevel + 1);
+          nextInterval = nextMastery <= 1 ? 1 : nextMastery === 2 ? 3 : nextMastery === 3 ? 7 : 14;
+        } else {
+          nextMastery = Math.min(5, existing.masteryLevel + 2);
+          nextInterval = nextMastery <= 2 ? 3 : nextMastery === 3 ? 7 : nextMastery === 4 ? 14 : 30;
+        }
+
+        const nextReview = new Date(now.getTime() + nextInterval * 24 * 60 * 60 * 1000);
+        const prevAct = p.dailyActivityLog[todayKey] ?? { reads: 0, hifzDrills: 0, reflections: 0 };
+
+        return {
+          ...p,
+          hifzProgress: {
+            ...p.hifzProgress,
+            [key]: {
+              surahId,
+              ayahNumber,
+              masteryLevel: nextMastery,
+              intervalDays: nextInterval,
+              nextReviewIso: nextReview.toISOString(),
+              attempts: existing.attempts + 1,
+              perfectCount: existing.perfectCount + (grade === 'perfect' ? 1 : 0),
+              lastPracticedIso: now.toISOString(),
+            },
+          },
+          dailyActivityLog: {
+            ...p.dailyActivityLog,
+            [todayKey]: { ...prevAct, hifzDrills: prevAct.hifzDrills + 1 },
+          },
+        };
+      });
+    },
+    [persist]
+  );
+
+  const addJournalEntry = useCallback(
+    (entry: Omit<JournalEntry, 'id' | 'dateKey' | 'createdAt'>): JournalEntry => {
+      const todayKey = getTodayKey();
+      const created: JournalEntry = {
+        ...entry,
+        id: `j_${Date.now()}`,
+        dateKey: todayKey,
+        createdAt: new Date().toISOString(),
+      };
+      persist((p) => {
+        const prevAct = p.dailyActivityLog[todayKey] ?? { reads: 0, hifzDrills: 0, reflections: 0 };
+        return {
+          ...p,
+          journalEntries: [created, ...p.journalEntries],
+          dailyActivityLog: {
+            ...p.dailyActivityLog,
+            [todayKey]: { ...prevAct, reflections: prevAct.reflections + 1 },
+          },
+        };
+      });
+      return created;
+    },
+    [persist]
+  );
+
+  const deleteJournalEntry = useCallback(
+    (id: string) => {
+      persist((p) => ({
+        ...p,
+        journalEntries: p.journalEntries.filter((e) => e.id !== id),
+      }));
+    },
+    [persist]
+  );
+
   const refreshStorePlans = useCallback(async () => {
     setIsLoadingPlans(true);
     try {
@@ -584,6 +784,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       setCity,
       setDailyNotification,
       markSurahDownloaded,
+      setAyahHighlight,
+      getAyahHighlight,
+      recordHifzAttempt,
+      addHifzTarget,
+      addJournalEntry,
+      deleteJournalEntry,
       storePlans,
       isLoadingPlans,
       refreshStorePlans,
@@ -620,6 +826,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       setCity,
       setDailyNotification,
       markSurahDownloaded,
+      setAyahHighlight,
+      getAyahHighlight,
+      recordHifzAttempt,
+      addHifzTarget,
+      addJournalEntry,
+      deleteJournalEntry,
       storePlans,
       isLoadingPlans,
       refreshStorePlans,

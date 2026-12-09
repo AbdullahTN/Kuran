@@ -45,6 +45,19 @@ export default function TabsLayout() {
           }}
         />
         <Tabs.Screen
+          name="hifz"
+          options={{
+            title: 'Hıfz',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons
+                name="school-outline"
+                size={size}
+                color={typeof color === 'string' ? color : palette.primary}
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
           name="quran"
           options={{
             title: 'Kur’an',
@@ -58,25 +71,12 @@ export default function TabsLayout() {
           }}
         />
         <Tabs.Screen
-          name="ibadet"
+          name="gunluk"
           options={{
-            title: 'İbadet',
+            title: 'Günlük',
             tabBarIcon: ({ color, size }) => (
               <Ionicons
-                name="compass-outline"
-                size={size}
-                color={typeof color === 'string' ? color : palette.primary}
-              />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="zikir"
-          options={{
-            title: 'Zikir',
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons
-                name="radio-button-on-outline"
+                name="journal-outline"
                 size={size}
                 color={typeof color === 'string' ? color : palette.primary}
               />
@@ -96,6 +96,9 @@ export default function TabsLayout() {
             ),
           }}
         />
+        {/* Secondary utility screens kept reachable via links, hidden from bottom tab bar */}
+        <Tabs.Screen name="ibadet" options={{ href: null }} />
+        <Tabs.Screen name="zikir" options={{ href: null }} />
       </Tabs>
       <MiniAudioPlayer bottomOffset={tabBarHeight + 10} />
     </View>

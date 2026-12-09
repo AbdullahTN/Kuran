@@ -23,6 +23,7 @@ import {
   tokenizeAyahWords,
 } from '@/data/quran';
 import { getReciterById, RECITERS } from '@/data/reciters';
+import { HIGHLIGHT_META, type HighlightColor } from '@/data/hifzDecks';
 import { AyahShareModal } from '@/components/AyahShareModal';
 import type { ThemeMode } from '@/theme/colors';
 
@@ -46,6 +47,9 @@ export default function SurahReaderScreen() {
     toggleBookmark,
     updateBookmarkNote,
     isBookmarked,
+    setAyahHighlight,
+    getAyahHighlight,
+    addHifzTarget,
   } = useAppState();
 
   const {
@@ -193,17 +197,33 @@ export default function SurahReaderScreen() {
   const renderAyah = ({ item }: { item: AyahData }) => {
     const isActive = currentSurahId === surahId && currentAyahNumber === item.n;
     const bookmarked = isBookmarked(surahId, item.n);
+    const highlight = getAyahHighlight(surahId, item.n);
+    const highlightStyle = highlight ? HIGHLIGHT_META[highlight] : null;
     const existingNote = settings.bookmarks.find(
       (b) => b.surahId === surahId && b.ayahNumber === item.n
     )?.note;
+
+    const cardBg = isActive
+      ? palette.goldSoft
+      : highlightStyle
+        ? palette.isDark
+          ? highlightStyle.bgDark
+          : highlightStyle.bg
+        : palette.surface;
+
+    const cardBorder = isActive
+      ? palette.gold
+      : highlightStyle
+        ? highlightStyle.dot
+        : palette.border;
 
     return (
       <View
         style={[
           styles.ayahCard,
           {
-            backgroundColor: isActive ? palette.goldSoft : palette.surface,
-            borderColor: isActive ? palette.gold : palette.border,
+            backgroundColor: cardBg,
+            borderColor: cardBorder,
           },
         ]}
       >
@@ -299,6 +319,52 @@ export default function SurahReaderScreen() {
             </Text>
           </View>
         ) : null}
+
+        {/* 4-Color Highlighting + Hıfz Coach Quick Hook */}
+        <View style={styles.studyFooter}>
+          <View style={styles.highlightRow}>
+            {(Object.keys(HIGHLIGHT_META) as HighlightColor[]).map((colorKey) => {
+              const meta = HIGHLIGHT_META[colorKey];
+              const active = highlight === colorKey;
+              return (
+                <Pressable
+                  key={colorKey}
+                  onPress={() => setAyahHighlight(surahId, item.n, active ? null : colorKey)}
+                  hitSlop={6}
+                  style={[
+                    styles.colorDotBtn,
+                    {
+                      backgroundColor: meta.dot,
+                      opacity: active ? 1 : 0.35,
+                      transform: [{ scale: active ? 1.18 : 1 }],
+                    },
+                  ]}
+                />
+              );
+            })}
+            {highlightStyle ? (
+              <Text style={{ color: highlightStyle.dot, fontSize: 11, fontWeight: '700', marginLeft: 4 }}>
+                {highlightStyle.label}
+              </Text>
+            ) : null}
+          </View>
+
+          <Pressable
+            onPress={() => {
+              addHifzTarget(surahId, item.n);
+              router.push({
+                pathname: '/hifz-drill',
+                params: { surahId: String(surahId), ayah: String(item.n) },
+              });
+            }}
+            style={[styles.hifzQuickBtn, { backgroundColor: palette.surfaceSoft }]}
+          >
+            <Ionicons name="school-outline" size={13} color={palette.primary} />
+            <Text style={{ color: palette.primary, fontSize: 11.5, fontWeight: '700' }}>
+              Hıfz Çalış
+            </Text>
+          </Pressable>
+        </View>
       </View>
     );
   };
@@ -948,6 +1014,25 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   savedNoteText: { flex: 1, fontSize: 12.5, lineHeight: 18 },
+  studyFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(130,140,135,0.22)',
+  },
+  highlightRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  colorDotBtn: { width: 16, height: 16, borderRadius: 8 },
+  hifzQuickBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 99,
+  },
   hifzBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,

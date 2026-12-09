@@ -92,11 +92,52 @@ export default function SettingsScreen() {
           <View style={{ flex: 1 }}>
             <Text style={[styles.rowTitle, { color: palette.text }]}>Apple Widget Stüdyosu</Text>
             <Text style={[styles.rowSub, { color: palette.textSecondary }]}>
-              Ana ekran, Kilit ekranı ve StandBy Günün Ayeti önizleme & kurulum
+              Ana ekran, Kilit ekranı ve StandBy Günün Ayeti önizleme &amp; kurulum
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
         </Pressable>
+
+        {/* Secondary Worship Tools Launcher */}
+        <View style={[styles.sectionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <Text style={[styles.cardTitle, { color: palette.text }]}>Yardımcı İbadet Araçları</Text>
+          <View style={styles.chipRow}>
+            <Pressable
+              onPress={() => router.push('/(tabs)/ibadet')}
+              style={[styles.chip, { backgroundColor: palette.bg, borderColor: palette.border }]}
+            >
+              <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>
+                Namaz &amp; Kıble
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/(tabs)/zikir')}
+              style={[styles.chip, { backgroundColor: palette.bg, borderColor: palette.border }]}
+            >
+              <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>
+                Zikirmatik
+              </Text>
+            </Pressable>
+          </View>
+          <View style={styles.chipRow}>
+            <Pressable
+              onPress={() => router.push('/hatim')}
+              style={[styles.chip, { backgroundColor: palette.bg, borderColor: palette.border }]}
+            >
+              <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>
+                Ortak Hatim
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/esma')}
+              style={[styles.chip, { backgroundColor: palette.bg, borderColor: palette.border }]}
+            >
+              <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>
+                99 Esmaül Hüsna
+              </Text>
+            </Pressable>
+          </View>
+        </View>
 
         {/* Theme Picker */}
         <View style={[styles.sectionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>

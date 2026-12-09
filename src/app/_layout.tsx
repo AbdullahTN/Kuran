@@ -62,6 +62,13 @@ function RootNavigator() {
             headerBackTitle: 'Geri',
           }}
         />
+        <Stack.Screen
+          name="hifz-drill"
+          options={{
+            title: 'İnteraktif Hıfz Çalışması',
+            headerBackTitle: 'Geri',
+          }}
+        />
       </Stack>
     </>
   );

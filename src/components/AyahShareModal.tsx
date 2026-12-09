@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppState } from '@/context/AppStateContext';
@@ -14,7 +14,7 @@ interface AyahShareModalProps {
   reflection?: string;
 }
 
-type CardTheme = 'emerald' | 'cream' | 'obsidian';
+type CardTheme = 'emerald' | 'cream' | 'obsidian' | 'sapphire' | 'burgundy';
 
 const CARD_THEMES: Record<
   CardTheme,
@@ -28,17 +28,31 @@ const CARD_THEMES: Record<
     gold: '#E5BE6C',
   },
   cream: {
-    label: 'Mushaf Krem',
+    label: 'Mushaf',
     gradient: ['#FBF7EE', '#F3E9D3', '#EADBB9'],
     text: '#1C2420',
     sub: '#4D5C55',
     gold: '#A87D28',
   },
   obsidian: {
-    label: 'Gece Altın',
+    label: 'Gece',
     gradient: ['#0B1411', '#13221D', '#1B3029'],
     text: '#FAF6EE',
     sub: '#B8CAC3',
+    gold: '#E5BE6C',
+  },
+  sapphire: {
+    label: 'Safir',
+    gradient: ['#0E2439', '#173857', '#204C73'],
+    text: '#F5F7FA',
+    sub: '#CBD9E6',
+    gold: '#E5BE6C',
+  },
+  burgundy: {
+    label: 'Yakut',
+    gradient: ['#3A141E', '#571E2C', '#702739'],
+    text: '#FAF4F5',
+    sub: '#E6CDD3',
     gold: '#E5BE6C',
   },
 };
@@ -54,16 +68,18 @@ export function AyahShareModal({
 }: AyahShareModalProps) {
   const { palette } = useAppState();
   const [cardTheme, setCardTheme] = useState<CardTheme>('emerald');
+  const [showArabic, setShowArabic] = useState(true);
+  const [customNote, setCustomNote] = useState(reflection ?? '');
   const active = CARD_THEMES[cardTheme];
 
   const handleShareText = async () => {
     const body = [
-      arabic,
-      '',
+      showArabic ? arabic : '',
+      showArabic ? '' : '',
       `“${turkish}”`,
-      reflection ? `\n${reflection}` : '',
+      customNote.trim() ? `\nTefekkür: ${customNote.trim()}` : '',
       `\n— ${surahName} Suresi, ${ayahNumber}. Ayet`,
-      'Nur Kur’an ile paylaşıldı',
+      'Nur Kur’an • Hıfz & Tefekkür',
     ]
       .filter(Boolean)
       .join('\n');
@@ -79,66 +95,106 @@ export function AyahShareModal({
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { backgroundColor: palette.bg, borderColor: palette.border }]}>
           <View style={styles.header}>
-            <Text style={[styles.headerTitle, { color: palette.text }]}>Ayet Paylaşım Kartı</Text>
+            <Text style={[styles.headerTitle, { color: palette.text }]}>Ayet Kart Stüdyosu</Text>
             <Pressable onPress={onClose} hitSlop={10}>
               <Ionicons name="close-circle" size={26} color={palette.textMuted} />
             </Pressable>
           </View>
 
-          <LinearGradient colors={active.gradient} style={styles.card}>
-            <View style={[styles.ornamentLine, { backgroundColor: active.gold }]} />
-            <Text style={[styles.cardTag, { color: active.gold }]}>
-              NUR KUR’AN • {surahName.toUpperCase()} {ayahNumber}
-            </Text>
-            <Text style={[styles.cardArabic, { color: active.text }]}>{arabic}</Text>
-            <Text style={[styles.cardMeal, { color: active.sub }]}>“{turkish}”</Text>
-            {reflection ? (
-              <Text style={[styles.cardReflection, { color: active.sub }]}>{reflection}</Text>
-            ) : null}
-            <View style={styles.cardFooter}>
-              <Text style={[styles.cardRef, { color: active.gold }]}>
-                {surahName} Suresi, {ayahNumber}. Ayet
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <LinearGradient colors={active.gradient} style={styles.card}>
+              <View style={[styles.ornamentLine, { backgroundColor: active.gold }]} />
+              <Text style={[styles.cardTag, { color: active.gold }]}>
+                NUR KUR’AN • {surahName.toUpperCase()} {ayahNumber}
               </Text>
-            </View>
-          </LinearGradient>
+              {showArabic ? (
+                <Text style={[styles.cardArabic, { color: active.text }]}>{arabic}</Text>
+              ) : null}
+              <Text style={[styles.cardMeal, { color: active.sub }]}>“{turkish}”</Text>
+              {customNote.trim() ? (
+                <Text style={[styles.cardReflection, { color: active.sub }]}>
+                  {customNote.trim()}
+                </Text>
+              ) : null}
+              <View style={styles.cardFooter}>
+                <Text style={[styles.cardRef, { color: active.gold }]}>
+                  {surahName} Suresi, {ayahNumber}. Ayet
+                </Text>
+              </View>
+            </LinearGradient>
 
-          <View style={styles.themeRow}>
-            {(Object.keys(CARD_THEMES) as CardTheme[]).map((key) => {
-              const selected = cardTheme === key;
-              return (
-                <Pressable
-                  key={key}
-                  onPress={() => setCardTheme(key)}
-                  style={[
-                    styles.themeChip,
-                    {
-                      backgroundColor: selected ? palette.primary : palette.surface,
-                      borderColor: selected ? palette.primary : palette.border,
-                    },
-                  ]}
-                >
-                  <Text
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.themeRow}
+            >
+              {(Object.keys(CARD_THEMES) as CardTheme[]).map((key) => {
+                const selected = cardTheme === key;
+                return (
+                  <Pressable
+                    key={key}
+                    onPress={() => setCardTheme(key)}
                     style={[
-                      styles.themeChipText,
-                      { color: selected ? palette.onPrimary : palette.text },
+                      styles.themeChip,
+                      {
+                        backgroundColor: selected ? palette.primary : palette.surface,
+                        borderColor: selected ? palette.primary : palette.border,
+                      },
                     ]}
                   >
-                    {CARD_THEMES[key].label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+                    <Text
+                      style={[
+                        styles.themeChipText,
+                        { color: selected ? palette.onPrimary : palette.text },
+                      ]}
+                    >
+                      {CARD_THEMES[key].label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
 
-          <Pressable
-            onPress={handleShareText}
-            style={[styles.shareBtn, { backgroundColor: palette.primary }]}
-          >
-            <Ionicons name="share-outline" size={20} color={palette.onPrimary} />
-            <Text style={[styles.shareBtnText, { color: palette.onPrimary }]}>
-              WhatsApp / Story / Mesaj ile Paylaş
-            </Text>
-          </Pressable>
+            <View style={styles.controlsRow}>
+              <Pressable
+                onPress={() => setShowArabic((v) => !v)}
+                style={[
+                  styles.toggleChip,
+                  { backgroundColor: palette.surface, borderColor: palette.border },
+                ]}
+              >
+                <Ionicons
+                  name={showArabic ? 'eye' : 'eye-off-outline'}
+                  size={15}
+                  color={palette.primary}
+                />
+                <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>
+                  Arapça: {showArabic ? 'Açık' : 'Kapalı'}
+                </Text>
+              </Pressable>
+            </View>
+
+            <TextInput
+              value={customNote}
+              onChangeText={setCustomNote}
+              placeholder="Kartın altına kişisel tefekkür notu ekle (isteğe bağlı)..."
+              placeholderTextColor={palette.textMuted}
+              style={[
+                styles.noteInput,
+                { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text },
+              ]}
+            />
+
+            <Pressable
+              onPress={handleShareText}
+              style={[styles.shareBtn, { backgroundColor: palette.primary }]}
+            >
+              <Ionicons name="share-outline" size={20} color={palette.onPrimary} />
+              <Text style={[styles.shareBtnText, { color: palette.onPrimary }]}>
+                WhatsApp / Story / Mesaj ile Paylaş
+              </Text>
+            </Pressable>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -152,27 +208,28 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
+    maxHeight: '88%',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     borderTopWidth: 1,
     padding: 20,
-    paddingBottom: 34,
+    paddingBottom: 30,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   card: {
     borderRadius: 22,
     padding: 22,
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   ornamentLine: {
     width: 44,
@@ -187,11 +244,11 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   cardArabic: {
-    fontSize: 24,
-    lineHeight: 42,
+    fontSize: 23,
+    lineHeight: 40,
     textAlign: 'center',
     fontWeight: '600',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   cardMeal: {
     fontSize: 15,
@@ -200,14 +257,15 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   cardReflection: {
-    fontSize: 12,
+    fontSize: 12.5,
     lineHeight: 18,
     textAlign: 'center',
     marginTop: 10,
-    opacity: 0.88,
+    fontStyle: 'italic',
+    opacity: 0.9,
   },
   cardFooter: {
-    marginTop: 18,
+    marginTop: 16,
     paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(229,190,108,0.35)',
@@ -219,20 +277,41 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   themeRow: {
-    flexDirection: 'row',
     gap: 8,
-    marginBottom: 16,
+    marginBottom: 12,
   },
   themeChip: {
-    flex: 1,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 12,
     borderWidth: 1,
     alignItems: 'center',
   },
   themeChipText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  controlsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+  },
+  toggleChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  noteInput: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13.5,
+    marginBottom: 14,
   },
   shareBtn: {
     flexDirection: 'row',
