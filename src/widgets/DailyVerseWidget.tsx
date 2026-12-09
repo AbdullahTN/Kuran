@@ -18,6 +18,7 @@ export type DailyVerseWidgetProps = {
   surahName: string;
   arabic: string;
   turkish: string;
+  shortQuote: string;
   reflection: string;
   tag: string;
   visualStyle: WidgetVisualStyle;
@@ -52,7 +53,7 @@ const DailyVerseWidgetComponent = (
   if (family === 'accessoryInline') {
     const inlineText = props.isLocked
       ? 'Nur Pro ile Günün Ayeti'
-      : `${props.surahName} ${props.ayahNumber}: ${props.turkish}`;
+      : `${props.surahName} ${props.ayahNumber}: ${props.shortQuote || props.turkish}`;
     return (
       <Text modifiers={[lineLimit(1), widgetURL(deepLink)]}>{inlineText}</Text>
     );
@@ -82,14 +83,14 @@ const DailyVerseWidgetComponent = (
       return (
         <VStack
           alignment="leading"
-          spacing={2}
+          spacing={1}
           modifiers={[containerBackground('#0D4A38', 'widget'), widgetURL(deepLink)]}
         >
           <Text modifiers={[font({ size: 11, weight: 'bold' })]}>
             Günün Ayeti • Nur Pro
           </Text>
-          <Text modifiers={[font({ size: 11 }), lineLimit(2)]}>
-            14 günlük deneme sona erdi. Devam etmek için Pro’yu açın.
+          <Text modifiers={[font({ size: 10.5 }), lineLimit(3)]}>
+            14 günlük deneme bitti. Devam etmek için Pro’yu açın.
           </Text>
         </VStack>
       );
@@ -97,14 +98,14 @@ const DailyVerseWidgetComponent = (
     return (
       <VStack
         alignment="leading"
-        spacing={2}
+        spacing={1}
         modifiers={[containerBackground('#0D4A38', 'widget'), widgetURL(deepLink)]}
       >
         <Text modifiers={[font({ size: 11, weight: 'bold' }), lineLimit(1)]}>
           {props.surahName} • {props.ayahNumber}
         </Text>
-        <Text modifiers={[font({ size: 11 }), lineLimit(2)]}>
-          {props.turkish}
+        <Text modifiers={[font({ size: 10.5 }), lineLimit(3)]}>
+          {props.shortQuote || props.turkish}
         </Text>
       </VStack>
     );
@@ -194,7 +195,7 @@ const DailyVerseWidgetComponent = (
             lineLimit(4),
           ]}
         >
-          {props.turkish}
+          {props.shortQuote || props.turkish}
         </Text>
         <Spacer />
         <Text
@@ -368,6 +369,7 @@ const DailyVerseWidget = createWidget<DailyVerseWidgetProps>(
     surahName: 'İnşirâh',
     arabic: 'فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا',
     turkish: 'Şüphesiz güçlükle beraber bir kolaylık vardır.',
+    shortQuote: 'Şüphesiz güçlükle beraber bir kolaylık vardır.',
     reflection: 'Her darlığın hemen yanında Allah’ın hazırladığı bir kolaylık vardır.',
     tag: 'Umut & Ferahlık',
     visualStyle: 'emerald',

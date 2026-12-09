@@ -41,8 +41,8 @@ export function WidgetPreviewCard({ props, size }: WidgetPreviewCardProps) {
               <Text style={styles.lockLabel}>
                 {props.surahName} • {props.ayahNumber}. Ayet
               </Text>
-              <Text style={styles.lockText} numberOfLines={2}>
-                {props.turkish}
+              <Text style={styles.lockText} numberOfLines={3}>
+                {props.shortQuote || props.turkish}
               </Text>
             </>
           )}

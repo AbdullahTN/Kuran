@@ -34,6 +34,7 @@ export function buildWidgetPropsForDate(
     surahName: surah.nameTr,
     arabic: ayah?.ar ?? '',
     turkish: ayah?.tr ?? '',
+    shortQuote: ref.shortQuote,
     reflection: ref.reflection,
     tag: ref.tag,
     visualStyle,
